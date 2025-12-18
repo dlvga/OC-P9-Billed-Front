@@ -18,6 +18,14 @@ export default class NewBill {
   handleChangeFile = e => {
     e.preventDefault()
     const file = this.document.querySelector(`input[data-testid="file"]`).files[0]
+    // Check MIME type
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif']
+
+    if (!allowedTypes.includes(file.type)) {
+      alert('Seuls les fichiers aux formats jpg, jpeg ou png sont autorisés.')
+      e.target.value = ''
+      return
+    }
     const filePath = e.target.value.split(/\\/g)
     const fileName = filePath[filePath.length-1]
     const formData = new FormData()
