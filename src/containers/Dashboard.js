@@ -1,7 +1,7 @@
-import { formatDate } from '../app/format.js'
+import {formatDate} from '../app/format.js'
 import DashboardFormUI from '../views/DashboardFormUI.js'
 import BigBilledIcon from '../assets/svg/big_billed.js'
-import { ROUTES_PATH } from '../constants/routes.js'
+import {ROUTES_PATH} from '../constants/routes.js'
 import USERS_TEST from '../constants/usersTest.js'
 import Logout from "./Logout.js"
 
@@ -86,16 +86,16 @@ export default class {
   }
 
   handleEditTicket(e, bill, bills) {
-    if (this.counter === undefined || this.id !== bill.id) this.counter = 0
+    if (this.editCounter === undefined || this.id !== bill.id) this.editCounter = 0
     if (this.id === undefined || this.id !== bill.id) this.id = bill.id
-    if (this.counter % 2 === 0) {
+    if (this.editCounter % 2 === 0) {
       bills.forEach(b => {
         $(`#open-bill${b.id}`).css({ background: '#0D5AE5' })
       })
       $(`#open-bill${bill.id}`).css({ background: '#2A2B35' })
       $('.dashboard-right-container div').html(DashboardFormUI(bill))
       $('.vertical-navbar').css({ height: '150vh' })
-      this.counter ++
+      this.editCounter++
     } else {
       $(`#open-bill${bill.id}`).css({ background: '#0D5AE5' })
 
@@ -103,7 +103,7 @@ export default class {
         <div id="big-billed-icon" data-testid="big-billed-icon"> ${BigBilledIcon} </div>
       `)
       $('.vertical-navbar').css({ height: '120vh' })
-      this.counter ++
+      this.editCounter++
     }
     $('#icon-eye-d').click(this.handleClickIconEye)
     $('#btn-accept-bill').click((e) => this.handleAcceptSubmit(e, bill))
@@ -131,26 +131,41 @@ export default class {
   }
 
   handleShowTickets(e, bills, index) {
-    if (this.counter === undefined || this.index !== index) this.counter = 0
-    if (this.index === undefined || this.index !== index) this.index = index
-    if (this.counter % 2 === 0) {
-      $(`#arrow-icon${this.index}`).css({ transform: 'rotate(0deg)'})
-      $(`#status-bills-container${this.index}`)
-        .html(cards(filteredBills(bills, getStatus(this.index))))
-      this.counter ++
+    if (!Array.isArray(bills)) return
+    const status = getStatus(index)
+    if (!status) return
+
+    this.showCounters = this.showCounters || {}
+    if (this.showCounters[index] === undefined) this.showCounters[index] = 0
+
+    const container = $(`#status-bills-container${index}`)
+    const arrow = $(`#arrow-icon${index}`)
+
+    if (this.showCounters[index] % 2 === 0) {
+      arrow.css({transform: 'rotate(0deg)'})
+      const filtered = filteredBills(bills, status)
+      container.html(cards(filtered))
+      
+      container.on('click', '.bill-card', (ev) => {
+        const idAttr = $(ev.currentTarget).attr('id')
+        const billId = idAttr ? idAttr.replace('open-bill', '') : null
+        const bill = bills.find(b => String(b.id) === String(billId))
+        if (bill) this.handleEditTicket(ev, bill, bills)
+      })
     } else {
-      $(`#arrow-icon${this.index}`).css({ transform: 'rotate(90deg)'})
-      $(`#status-bills-container${this.index}`)
-        .html("")
-      this.counter ++
+      arrow.css({transform: 'rotate(90deg)'})
+      container.html('')
+      container.off('click', '.bill-card');
+      if (this.id) {
+        const selectedBill = bills.find(b => b.id === this.id);
+        if (selectedBill && selectedBill.status === status) {
+          this.handleEditTicket(e, selectedBill, bills);
+          this.id = undefined;
+        }
+      }
     }
 
-    bills.forEach(bill => {
-      $(`#open-bill${bill.id}`).click((e) => this.handleEditTicket(e, bill, bills))
-    })
-
-    return bills
-
+    this.showCounters[index]++
   }
 
   getBillsAllUsers = () => {
