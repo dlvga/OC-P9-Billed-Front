@@ -2,13 +2,15 @@
  * @jest-environment jsdom
  */
 
-import {screen, waitFor} from "@testing-library/dom"
+import {fireEvent, screen, waitFor} from "@testing-library/dom"
 import { ROUTES_PATH} from "../constants/routes.js";
 import {localStorageMock} from "../__mocks__/localStorage.js";
 
 import router from "../app/Router.js";
 import mockStore from "../__mocks__/store.js"
 import Bills from "../containers/Bills.js";
+import BillsUI from "../views/BillsUI.js";
+import {bills} from "../fixtures/bills.js";
 
 describe("Given I am connected as an employee", () => {
   describe("When I am on Bills Page", () => {
@@ -48,6 +50,46 @@ describe("Given I am connected as an employee", () => {
       const datesSorted = [...dates].sort(antiChrono)
 
       expect(dates).toEqual(datesSorted)
+    })
+    
+    test("Then I should be able to click on new bill button to navigate to NewBill page", () => {
+      const onNavigate = jest.fn()
+      
+      document.body.innerHTML = BillsUI({data: bills})
+      
+      new Bills({
+        document,
+        onNavigate,
+        store: null,
+        localStorage: null
+      })
+      
+      const buttonNewBill = screen.getByTestId('btn-new-bill')
+      fireEvent.click(buttonNewBill)
+      
+      expect(onNavigate).toHaveBeenCalledWith(ROUTES_PATH['NewBill'])
+    })
+    
+    test("Then clicking eye icon should trigger modal display", () => {
+      // Mock jQuery
+      $.fn.modal = jest.fn()
+      $.fn.find = jest.fn().mockReturnValue({
+        html: jest.fn()
+      })
+      $.fn.width = jest.fn().mockReturnValue(500)
+      
+      document.body.innerHTML = BillsUI({data: bills})
+      new Bills({
+        document,
+        onNavigate: null,
+        store: null,
+        localStorage: null
+      });
+      
+      const iconEye = screen.getAllByTestId('icon-eye')[0]
+      fireEvent.click(iconEye)
+      
+      expect($.fn.modal).toHaveBeenCalledWith('show')
     })
   })
 })
