@@ -85,4 +85,41 @@ describe("Given I am connected as an employee", () => {
       expect(newBill.onNavigate).toHaveBeenCalledWith(ROUTES_PATH['Bills'])
     })
   })
+  
+  // Integration tests
+  describe("Given I am a user connected as employee - Integration test", () => {
+    test("Then the complete flow should work: file upload -> form submission -> navigation", async () => {
+      const createSpy = jest.spyOn(mockStore.bills(), 'create')
+      const updateSpy = jest.spyOn(mockStore.bills(), 'update')
+      const newBill = createNewBillInstance()
+      
+      simulateFileChange(newBill, 'facture.jpg', 'image/jpeg')
+      await waitFor(() => {
+        expect(createSpy).toHaveBeenCalled()
+        expect(newBill.fileUrl).toBe('https://localhost:3456/images/test.jpg')
+        expect(newBill.fileName).toBe('facture.jpg')
+      })
+      
+      await userEvent.selectOptions(screen.getByTestId('expense-type'), 'Hôtel et logement')
+      await userEvent.type(screen.getByTestId('expense-name'), 'Hôtel Paris')
+      await userEvent.type(screen.getByTestId('datepicker'), '2024-01-20')
+      await userEvent.type(screen.getByTestId('amount'), '200')
+      await userEvent.type(screen.getByTestId('vat'), '40')
+      await userEvent.type(screen.getByTestId('pct'), '20')
+      await userEvent.type(screen.getByTestId('commentary'), 'Séjour professionnel')
+      
+      const submitBtn = screen.getByText("Envoyer");
+      userEvent.click(submitBtn);
+      
+      await waitFor(() => {
+        expect(updateSpy).toHaveBeenCalled()
+        const billData = JSON.parse(updateSpy.mock.calls[0][0].data)
+        expect(billData.type).toBe('Hôtel et logement')
+        expect(billData.status).toBe('pending')
+        expect(updateSpy.mock.calls[0][0].selector).toBe('1234')
+      })
+      
+      expect(newBill.onNavigate).toHaveBeenCalledWith(ROUTES_PATH['Bills'])
+    })
+  })
 })
