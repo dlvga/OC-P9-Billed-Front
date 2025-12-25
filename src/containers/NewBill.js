@@ -22,7 +22,7 @@ export default class NewBill {
     const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif']
 
     if (!allowedTypes.includes(file.type)) {
-      alert('Seuls les fichiers aux formats jpg, jpeg ou png sont autorisés.')
+      alert('Seuls les fichiers aux formats jpg, jpeg, gif ou png sont autorisés.')
       e.target.value = ''
       return
     }
